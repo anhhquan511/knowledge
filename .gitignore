@@ -1,0 +1,15 @@
+# Maven / Java build outputs
+target/
+out/
+*.class
+*.jar
+*.war
+*.ear
+
+# IntelliJ IDEA (keep project structure clean)
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
