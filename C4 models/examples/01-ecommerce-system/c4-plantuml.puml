@@ -1,0 +1,55 @@
+' C4-PlantUML — Container Diagram mẫu cho hệ thống ShopMini
+' Mở bằng plugin PlantUML trong IntelliJ IDEA / VS Code hoặc dán tại https://www.plantuml.com/plantuml
+
+@startuml ShopMini_Container_Diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Level 2: Container Diagram — Hệ thống ShopMini E-Commerce
+
+Person(customer, "Khách hàng", "Người mua tìm kiếm sản phẩm, đặt hàng và theo dõi giao nhận.")
+Person(admin, "Quản trị viên", "Quản lý sản phẩm, kho và đơn hàng.")
+
+System_Boundary(shopmini, "Hệ thống ShopMini") {
+    Container(storefront, "Storefront Web App", "Next.js / React", "Website bán hàng cho khách (SSR tối ưu SEO).")
+    Container(adminPortal, "Admin Portal", "React SPA", "Trang quản trị sản phẩm, tồn kho và đơn hàng.")
+    Container(apiGateway, "API Gateway", "Spring Cloud Gateway", "Định tuyến, xác thực JWT và rate limiting.")
+
+    Container(catalogService, "Catalog Service", "Java 17 / Spring Boot", "Quản lý danh mục, sản phẩm, giá và tồn kho.")
+    Container(orderService, "Order & Checkout Service", "Java 17 / Spring Boot", "Quản lý giỏ hàng, đặt hàng và thanh toán.")
+    Container(worker, "Notification & Shipping Worker", "Java 17 / Spring Boot", "Gửi email xác nhận và tạo vận đơn bất đồng bộ.")
+
+    ContainerDb(catalogDb, "Catalog Database", "PostgreSQL 16", "Lưu sản phẩm và tồn kho.")
+    ContainerDb(orderDb, "Order Database", "PostgreSQL 16", "Lưu đơn hàng, thanh toán và outbox.")
+    ContainerDb(redis, "Cache & Cart Store", "Redis 7", "Lưu giỏ hàng và cache sản phẩm.")
+    ContainerQueue(kafka, "Event Broker", "Apache Kafka", "Truyền sự kiện OrderPaid / OrderCancelled.")
+}
+
+System_Ext(payment, "Cổng thanh toán (VNPay)", "Xử lý thanh toán thẻ/QR và gửi IPN.")
+System_Ext(shipping, "Đơn vị vận chuyển (GHN)", "Tạo vận đơn và cập nhật giao hàng.")
+System_Ext(email, "Dịch vụ Email (SendGrid)", "Gửi email giao dịch.")
+
+Rel(customer, storefront, "Mua sắm", "HTTPS")
+Rel(admin, adminPortal, "Quản trị", "HTTPS")
+
+Rel(storefront, apiGateway, "Gọi API", "HTTPS / JSON")
+Rel(adminPortal, apiGateway, "Gọi Admin API", "HTTPS / JSON")
+
+Rel(apiGateway, catalogService, "Định tuyến /api/products/*", "HTTP / REST")
+Rel(apiGateway, orderService, "Định tuyến /api/orders/*", "HTTP / REST")
+
+Rel(catalogService, catalogDb, "Đọc/ghi sản phẩm", "JDBC")
+Rel(catalogService, redis, "Cache sản phẩm", "Redis Protocol")
+
+Rel(orderService, orderDb, "Đọc/ghi đơn hàng", "JDBC")
+Rel(orderService, redis, "Lưu giỏ hàng & idempotency", "Redis Protocol")
+Rel(orderService, catalogService, "Kiểm giá & giữ tồn kho", "HTTP / gRPC")
+Rel(orderService, payment, "Tạo giao dịch", "HTTPS / REST")
+Rel(orderService, kafka, "Phát sự kiện OrderPaid", "Kafka")
+
+Rel(worker, kafka, "Tiêu thụ OrderPaid", "Kafka")
+Rel(worker, shipping, "Tạo vận đơn", "HTTPS / REST")
+Rel(worker, email, "Gửi email xác nhận", "HTTPS / REST")
+
+@enduml
